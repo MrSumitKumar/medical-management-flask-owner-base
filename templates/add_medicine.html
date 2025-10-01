@@ -1,0 +1,234 @@
+{% extends "base.html" %}
+
+{% block title %}{% if medicine %}Edit{% else %}Add New{% endif %} Medicine{% endblock %}
+
+{% block content %}
+<div class="bg-white shadow overflow-hidden sm:rounded-lg">
+    <div class="px-4 py-5 sm:px-6">
+        <div class="flex justify-between items-center">
+            <div>
+                <h3 class="text-lg leading-6 font-medium text-gray-900">{% if medicine %}Edit{% else %}Add New{% endif %} Medicine</h3>
+                <p class="mt-1 max-w-2xl text-sm text-gray-500">{% if medicine %}Update existing{% else %}Add new{% endif %} medicine to inventory</p>
+            </div>
+            <a href="{{ url_for('medicines') }}" 
+                class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                <svg class="-ml-1 mr-2 h-5 w-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+                </svg>
+                View All Medicines
+            </a>
+        </div>
+    </div>
+
+    <div class="border-t border-gray-200 px-4 py-5 sm:p-6">
+        <form method="POST" {% if medicine %}action="{{ url_for('edit_medicine', id=medicine.id) }}"{% else %}action="{{ url_for('add_medicine') }}"{% endif %} class="space-y-6" id="medicineForm">
+            {% if medicine %}<input type="hidden" name="id" value="{{ medicine.id }}">{% endif %}
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div>
+                    <label for="name" class="block text-sm font-medium text-gray-700">Medicine Name *</label>
+                    <input type="text" name="name" id="name" {% if not medicine %}autofocus{% endif %} required
+                        class="mt-1 block w-full px-3 py-2 border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                        placeholder="Medicine name"
+                        value="{{ medicine.name if medicine else '' }}"
+                        onchange="checkDuplicate()">
+                    <p id="nameError" class="mt-1 text-sm text-red-600 hidden"></p>
+                </div>
+                <div>
+                    <label for="company" class="block text-sm font-medium text-gray-700">Company</label>
+                    <input type="text" name="company" id="company"
+                        class="mt-1 block w-full px-3 py-2 border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                        placeholder="Company name"
+                        value="{{ medicine.company if medicine else '' }}"
+                        onchange="checkDuplicate()">
+                </div>
+                <div>
+                    <label for="category" class="block text-sm font-medium text-gray-700">Category *</label>
+                    <select name="category" id="category" required
+                        class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md">
+                        <option value="">Select Category</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat }}" {% if medicine and medicine.category == cat %}selected{% endif %}>{{ cat }}</option>
+                        {% endfor %}
+                        <option value="Tablet" {% if medicine and medicine.category == 'Tablet' %}selected{% endif %}>Tablet</option>
+                        <option value="Capsule" {% if medicine and medicine.category == 'Capsule' %}selected{% endif %}>Capsule</option>
+                        <option value="Syrup" {% if medicine and medicine.category == 'Syrup' %}selected{% endif %}>Syrup</option>
+                        <option value="Injection" {% if medicine and medicine.category == 'Injection' %}selected{% endif %}>Injection</option>
+                        <option value="Cream" {% if medicine and medicine.category == 'Cream' %}selected{% endif %}>Cream</option>
+                        <option value="Drops" {% if medicine and medicine.category == 'Drops' %}selected{% endif %}>Drops</option>
+                        <option value="Other" {% if medicine and medicine.category == 'Other' %}selected{% endif %}>Other</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div>
+                    <label for="batch_number" class="block text-sm font-medium text-gray-700">Batch Number</label>
+                    <input type="text" name="batch_number" id="batch_number"
+                        class="mt-1 block w-full px-3 py-2 border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                        placeholder="Batch number"
+                        value="{{ medicine.batch_number if medicine else '' }}"
+                        onchange="checkDuplicate()">
+                </div>
+                <div>
+                    <label for="expiry_date" class="block text-sm font-medium text-gray-700">Expiry Date</label>
+                    <input type="date" name="expiry_date" id="expiry_date"
+                        class="mt-1 block w-full px-3 py-2 border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                        value="{{ medicine.expiry_date.strftime('%Y-%m-%d') if medicine and medicine.expiry_date else '' }}">
+                </div>
+                <div>
+                    <label for="stock" class="block text-sm font-medium text-gray-700">{% if medicine %}Current{% else %}Initial{% endif %} Stock *</label>
+                    <input type="number" name="stock" id="stock" required
+                        class="mt-1 block w-full px-3 py-2 border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                        placeholder="Quantity"
+                        value="{{ medicine.stock if medicine else '' }}">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div>
+                    <label for="cost_price" class="block text-sm font-medium text-gray-700">Cost Price *</label>
+                    <div class="mt-1 relative rounded-md shadow-sm">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <span class="text-gray-500 sm:text-sm">₹</span>
+                        </div>
+                        <input type="number" step="0.01" name="cost_price" id="cost_price" required
+                            class="pl-7 block w-full px-3 py-2 border-gray-300 rounded-md focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                            placeholder="0.00"
+                            value="{{ medicine.cost_price if medicine else '' }}"
+                            onchange="calculateMargin()">
+                    </div>
+                </div>
+                <div>
+                    <label for="mrp" class="block text-sm font-medium text-gray-700">MRP *</label>
+                    <div class="mt-1 relative rounded-md shadow-sm">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <span class="text-gray-500 sm:text-sm">₹</span>
+                        </div>
+                        <input type="number" step="0.01" name="mrp" id="mrp" required
+                            class="pl-7 block w-full px-3 py-2 border-gray-300 rounded-md focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                            placeholder="0.00"
+                            value="{{ medicine.mrp if medicine else '' }}"
+                            onchange="calculateMargin()">
+                    </div>
+                    <div id="margin-info" class="mt-1 text-sm text-green-600"></div>
+                </div>
+                <div>
+                    <label for="minimum_stock" class="block text-sm font-medium text-gray-700">Minimum Stock Level</label>
+                    <input type="number" name="minimum_stock" id="minimum_stock"
+                        class="mt-1 block w-full px-3 py-2 border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                        placeholder="5"
+                        value="{{ medicine.minimum_stock if medicine else '5' }}">
+                </div>
+            </div>
+
+            <div>
+                <label for="description" class="block text-sm font-medium text-gray-700">Description</label>
+                <textarea name="description" id="description" rows="2"
+                    class="mt-1 block w-full px-3 py-2 border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                    placeholder="Additional details about the medicine">{{ medicine.description if medicine else '' }}</textarea>
+            </div>
+
+            <div class="flex justify-end space-x-3">
+                <a href="{{ url_for('medicines') }}"
+                    class="inline-flex justify-center py-2 px-4 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                    Cancel
+                </a>
+                <input type="hidden" name="confirm_similar" id="confirm_similar" value="0">
+                <button type="submit"
+                    class="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500">
+                    {% if medicine %}Update{% else %}Add{% endif %} Medicine
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.getElementById('medicineForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    // Reset previous error
+    document.getElementById('nameError').classList.add('hidden');
+    
+    // Validate expiry date
+    const expiryDate = new Date(document.getElementById('expiry_date').value);
+    const today = new Date();
+    
+    if (expiryDate <= today) {
+        alert('Warning: The expiry date cannot be in the past!');
+        return;
+    }
+
+    // Validate MRP is greater than cost price
+    const costPrice = parseFloat(document.getElementById('cost_price').value) || 0;
+    const mrp = parseFloat(document.getElementById('mrp').value) || 0;
+    
+    if (mrp < costPrice) {
+        alert('Warning: MRP cannot be less than cost price!');
+        return;
+    }
+
+    // If everything is valid, submit the form
+    this.submit();
+});
+
+async function checkDuplicate() {
+    const name = document.getElementById('name').value;
+    const company = document.getElementById('company').value;
+    const batchNumber = document.getElementById('batch_number').value;
+    const medicineId = document.querySelector('input[name="id"]')?.value;
+
+    if (!name) return;
+
+    try {
+        const response = await fetch('/medicines/check_duplicate', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ 
+                name, 
+                company, 
+                batch_number: batchNumber,
+                current_id: medicineId 
+            }),
+        });
+
+        const data = await response.json();
+        const errorDiv = document.getElementById('nameError');
+
+        if (data.exact_duplicate) {
+            errorDiv.textContent = 'This medicine already exists with the same details!';
+            errorDiv.classList.remove('hidden');
+        } else if (data.similar_medicines.length > 0) {
+            const names = data.similar_medicines.map(m => m.name).join(', ');
+            errorDiv.textContent = `Similar medicines found: ${names}. Please confirm if this is a new medicine.`;
+            errorDiv.classList.remove('hidden');
+            document.getElementById('confirm_similar').value = '1';
+        } else {
+            errorDiv.classList.add('hidden');
+            document.getElementById('confirm_similar').value = '0';
+        }
+    } catch (error) {
+        console.error('Error checking for duplicates:', error);
+    }
+}
+
+function calculateMargin() {
+    const costPrice = parseFloat(document.getElementById('cost_price').value) || 0;
+    const mrp = parseFloat(document.getElementById('mrp').value) || 0;
+    
+    if (costPrice > 0 && mrp > 0) {
+        const margin = mrp - costPrice;
+        const marginPercent = ((margin / costPrice) * 100).toFixed(1);
+        document.getElementById('margin-info').textContent = 
+            `Margin: ₹${margin.toFixed(2)} (${marginPercent}%)`;
+    } else {
+        document.getElementById('margin-info').textContent = '';
+    }
+}
+
+// Initial margin calculation if values exist
+calculateMargin();
+</script>
+{% endblock %}

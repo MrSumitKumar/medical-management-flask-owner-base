@@ -1,0 +1,319 @@
+{% extends "base.html" %}
+
+{% block title %}Create Bill{% endblock %}
+
+{% block content %}
+<div class="bg-white shadow overflow-hidden sm:rounded-lg">
+    <div class="px-4 py-5 sm:px-6 flex justify-between items-center">
+        <div>
+            <h3 class="text-lg leading-6 font-medium text-gray-900">Create Bill</h3>
+            <p class="mt-1 max-w-2xl text-sm text-gray-500">Generate a new bill for customer</p>
+        </div>
+        <div>
+            <a href="{{ url_for('view_bills') }}"
+                class="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                <svg class="-ml-1 mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                </svg>
+                View All Bills
+            </a>
+        </div>
+    </div>
+
+    <div class="border-t border-gray-200 px-4 py-5 sm:p-6">
+        <form method="POST" class="space-y-6">
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Select Customer</label>
+                <select name="customer" id="customerSelect" required
+                    class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md">
+                    <option value="">-- Select Customer --</option>
+                    {% for c in customers %}
+                    <option value="{{ c.id }}">{{ c.name }} - {{ c.phone }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div id="medicine-list" class="mt-6">
+                <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                    <!-- Table Header -->
+                    <div class="bg-gray-50 border-b border-gray-200">
+                        <div class="p-4 grid grid-cols-1 gap-4 sm:grid-cols-6 items-center">
+                            <div class="sm:col-span-2">
+                                <span class="text-xs font-medium text-gray-500">Medicine</span>
+                            </div>
+                            <div>
+                                <span class="text-xs font-medium text-gray-500">Quantity</span>
+                            </div>
+                            <div>
+                                <span class="text-xs font-medium text-gray-500">Price (₹)</span>
+                            </div>
+                            <div>
+                                <span class="text-xs font-medium text-gray-500">Total (₹)</span>
+                            </div>
+                            <div>
+                                <span class="text-xs font-medium text-gray-500">Action</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- First Medicine Row -->
+                    <div class="medicine-row">
+                        <div class="p-4 grid grid-cols-1 gap-4 sm:grid-cols-6 items-center">
+                            <div class="sm:col-span-2">
+                                <select name="medicine"
+                                    class="medicine-select block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md">
+                                    <option value="">Select Medicine</option>
+                                    {% for m in medicines %}
+                                    <option value="{{ m.id }}" 
+                                        data-mrp="{{ m.mrp }}"
+                                        data-cost="{{ m.cost_price }}"
+                                        data-stock="{{ m.stock }}"
+                                        {% for cust_id, price in customer_prices[m.id].items() %}
+                                        data-custprice-{{ cust_id }}="{{ price }}"
+                                        {% endfor %}>
+                                        {{ m.name }} (Stock: {{ m.stock }})
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div>
+                                <input type="number" name="quantity" min="1" value="1"
+                                    class="quantity-field block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md"
+                                    placeholder="Quantity">
+                            </div>
+                            <div>
+                                <input type="number" name="price" step="0.01"
+                                    class="price-field block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md"
+                                    placeholder="Price" {% if session.role != 'admin' %}readonly{% endif %}>
+                            </div>
+                            <div>
+                                <input type="number" name="total" readonly
+                                    class="total-field block w-full pl-3 pr-10 py-2 text-base border-gray-300 bg-gray-50 sm:text-sm rounded-md"
+                                    placeholder="Total">
+                                <div class="min-price-warning hidden mt-1 text-xs text-red-600"></div>
+                            </div>
+                            <div>
+                                <button type="button" onclick="deleteMedicineRow(this)"
+                                    class="inline-flex items-center px-3 py-2 border border-red-300 shadow-sm text-sm font-medium rounded-md text-red-700 bg-white hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500">
+                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-4 flex justify-between items-center">
+                <button type="button" onclick="addRow()"
+                    class="inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                    + Add Medicine
+                </button>
+                <div class="text-2xl font-semibold text-gray-900">
+                    Grand Total: ₹<span id="grand-total">0.00</span>
+                </div>
+            </div>
+
+            <div class="mt-6 border-t border-gray-200 pt-6">
+                <h4 class="text-lg font-medium text-gray-900 mb-4">Payment Details</h4>
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Payment Amount</label>
+                        <div class="mt-1 relative rounded-md shadow-sm">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <span class="text-gray-500 sm:text-sm">₹</span>
+                            </div>
+                            <input type="number" name="paid_amount" id="paid_amount" step="0.01" min="0"
+                                class="focus:ring-indigo-500 focus:border-indigo-500 block w-full pl-7 pr-12 sm:text-sm border-gray-300 rounded-md"
+                                placeholder="0.00" onchange="updatePaymentStatus()">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Payment Status</label>
+                        <div class="mt-1">
+                            <input type="text" id="payment_status" readonly
+                                class="bg-gray-50 block w-full sm:text-sm border-gray-300 rounded-md" value="Unpaid">
+                        </div>
+                        <p class="mt-1 text-sm text-gray-500">Due Amount: ₹<span id="due_amount">0.00</span></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-6 flex justify-end">
+                <button type="submit"
+                    class="ml-3 inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500">
+                    Generate Bill
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function addRow() {
+        let row = document.querySelector(".medicine-row").cloneNode(true);
+        row.querySelectorAll("input").forEach(input => {
+            if (input.name === "quantity") {
+                input.value = 1;
+            } else {
+                input.value = "";
+            }
+        });
+        row.querySelector(".medicine-select").value = ""; // Reset medicine selection
+        document.querySelector(".bg-white.rounded-lg").appendChild(row);
+        attachEvents(row);
+    }
+
+    function attachEvents(row) {
+        let sel = row.querySelector(".medicine-select");
+        let qtyInput = row.querySelector(".quantity-field");
+        let priceInput = row.querySelector(".price-field");
+
+        sel.addEventListener("change", function(){ updateRowPrice(row); });
+        qtyInput.addEventListener("input", function(){ updateRowTotal(row); });
+        priceInput.addEventListener("input", function(){ 
+            validatePrice(row);
+            updateRowTotal(row);
+        });
+    }
+
+    function updateRowPrice(row) {
+        let sel = row.querySelector(".medicine-select");
+        let option = sel.selectedOptions[0];
+        let customerSelect = document.querySelector('select[name="customer"]');
+        let customerId = customerSelect.value;
+        
+        // Get prices
+        let customerPrice = option.getAttribute(`data-custprice-${customerId}`);
+        let mrp = parseFloat(option.getAttribute("data-mrp"));
+        let costPrice = parseFloat(option.getAttribute("data-cost"));
+        let price = customerPrice ? parseFloat(customerPrice) : mrp;
+
+        // Set price and data attributes
+        let priceField = row.querySelector(".price-field");
+        priceField.value = price.toFixed(2);
+        priceField.setAttribute("data-cost", costPrice);
+        priceField.setAttribute("min", costPrice);
+        
+        validatePrice(row);
+        updateRowTotal(row);
+    }
+
+    function validatePrice(row) {
+        let priceField = row.querySelector(".price-field");
+        let warningDiv = row.querySelector(".min-price-warning");
+        let price = parseFloat(priceField.value) || 0;
+        let costPrice = parseFloat(priceField.getAttribute("data-cost"));
+
+        if (price < costPrice) {
+            warningDiv.textContent = `Price cannot be less than ₹${costPrice}`;
+            warningDiv.classList.remove("hidden");
+            row.classList.add("border-red-500");
+        } else {
+            warningDiv.classList.add("hidden");
+            row.classList.remove("border-red-500");
+        }
+    }
+
+    function updateRowTotal(row) {
+        let qty = parseInt(row.querySelector(".quantity-field").value) || 0;
+        let price = parseFloat(row.querySelector(".price-field").value) || 0;
+        let stock = parseInt(row.querySelector(".medicine-select").selectedOptions[0].getAttribute("data-stock"));
+        
+        // Update total
+        row.querySelector(".total-field").value = (qty * price).toFixed(2);
+
+        // Stock warning
+        if(qty > stock) {
+            row.classList.add('border-red-500');
+            row.querySelector(".quantity-field").classList.add('border-red-300');
+        } else {
+            if (!row.querySelector(".min-price-warning")?.textContent) {
+                row.classList.remove('border-red-500');
+            }
+            row.querySelector(".quantity-field").classList.remove('border-red-300');
+        }
+
+        calculateGrandTotal();
+    }
+
+    function calculateGrandTotal() {
+        let total = 0;
+        document.querySelectorAll(".medicine-row").forEach(row => {
+            let rowTotal = parseFloat(row.querySelector(".total-field").value) || 0;
+            total += rowTotal;
+        });
+        document.getElementById("grand-total").innerText = total.toFixed(2);
+        
+        // Update payment field max value and due amount
+        const paidAmountInput = document.getElementById("paid_amount");
+        paidAmountInput.max = total;
+        
+        // If paid amount exists, update payment status
+        if (paidAmountInput.value) {
+            updatePaymentStatus();
+        } else {
+            document.getElementById("due_amount").innerText = total.toFixed(2);
+            document.getElementById("payment_status").value = "Unpaid";
+        }
+    }
+
+    function updatePaymentStatus() {
+        const grandTotal = parseFloat(document.getElementById("grand-total").innerText || 0);
+        const paidAmount = parseFloat(document.getElementById("paid_amount").value || 0);
+        const dueAmount = Math.max(0, grandTotal - paidAmount).toFixed(2);
+        
+        document.getElementById("due_amount").innerText = dueAmount;
+
+        // Update payment status
+        let status = "Unpaid";
+        if (paidAmount >= grandTotal) {
+            status = "Paid";
+        } else if (paidAmount > 0) {
+            status = "Partial";
+        }
+        document.getElementById("payment_status").value = status;
+
+        // Update paid amount to not exceed grand total
+        if (paidAmount > grandTotal) {
+            document.getElementById("paid_amount").value = grandTotal;
+            document.getElementById("due_amount").innerText = "0.00";
+        }
+    }
+
+    function deleteMedicineRow(button) {
+        const row = button.closest('.medicine-row');
+        // Don't delete if it's the last row
+        if (document.querySelectorAll('.medicine-row').length > 1) {
+            row.remove();
+            calculateGrandTotal();
+        } else {
+            // If it's the last row, just clear it
+            row.querySelector('.medicine-select').value = '';
+            row.querySelectorAll('input').forEach(input => {
+                if (input.name === 'quantity') {
+                    input.value = 1;
+                } else {
+                    input.value = '';
+                }
+            });
+            calculateGrandTotal();
+        }
+    }
+
+    // Update all medicine prices when customer changes
+    document.querySelector('select[name="customer"]').addEventListener('change', function() {
+        if (!this.value) return; // Skip if placeholder is selected
+        document.querySelectorAll(".medicine-row").forEach(row => updateRowPrice(row));
+    });
+
+    // Initialize all rows
+    document.addEventListener("DOMContentLoaded", function(){
+        document.querySelectorAll(".medicine-row").forEach(row => {
+            attachEvents(row);
+            updateRowPrice(row);
+        });
+    });
+</script>
+{% endblock %}

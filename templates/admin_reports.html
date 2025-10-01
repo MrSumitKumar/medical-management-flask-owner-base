@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Reports{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Sales Stats -->
+    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <!-- Today's Sales -->
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <div class="px-4 py-5 sm:p-6">
+                <dt class="text-sm font-medium text-gray-500 truncate">
+                    Today's Sales
+                </dt>
+                <dd class="mt-1 text-3xl font-semibold text-indigo-600">
+                    ₹{{ daily_sales }}
+                </dd>
+            </div>
+        </div>
+
+        <!-- Monthly Sales -->
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <div class="px-4 py-5 sm:p-6">
+                <dt class="text-sm font-medium text-gray-500 truncate">
+                    Current Month Sales
+                </dt>
+                <dd class="mt-1 text-3xl font-semibold text-green-600">
+                    ₹{{ monthly_sales }}
+                </dd>
+            </div>
+        </div>
+    </div>
+
+    <!-- Low Stock Alerts -->
+    <div class="bg-white shadow sm:rounded-lg">
+        <div class="px-4 py-5 sm:px-6">
+            <h3 class="text-lg leading-6 font-medium text-gray-900">
+                Low Stock Medicines
+            </h3>
+            <p class="mt-1 max-w-2xl text-sm text-gray-500">
+                Medicines with stock less than 5 units
+            </p>
+        </div>
+
+        {% if low_stock_meds %}
+        <div class="border-t border-gray-200">
+            <div class="px-4 py-5 sm:p-6">
+                <div class="flex flex-col">
+                    <div class="-my-2 overflow-x-auto sm:-mx-6 lg:-mx-8">
+                        <div class="py-2 align-middle inline-block min-w-full sm:px-6 lg:px-8">
+                            <div class="shadow overflow-hidden border-b border-gray-200 sm:rounded-lg">
+                                <table class="min-w-full divide-y divide-gray-200">
+                                    <thead class="bg-gray-50">
+                                        <tr>
+                                            <th scope="col"
+                                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Medicine Name
+                                            </th>
+                                            <th scope="col"
+                                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                Current Stock
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="bg-white divide-y divide-gray-200">
+                                        {% for med in low_stock_meds %}
+                                        <tr class="bg-red-50">
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-red-900">
+                                                {{ med.name }}
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-red-900">
+                                                {{ med.stock }}
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="px-4 py-5 sm:p-6">
+            <div class="rounded-md bg-green-50 p-4">
+                <div class="flex">
+                    <div class="flex-shrink-0">
+                        <svg class="h-5 w-5 text-green-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"
+                            fill="currentColor">
+                            <path fill-rule="evenodd"
+                                d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+                                clip-rule="evenodd" />
+                        </svg>
+                    </div>
+                    <div class="ml-3">
+                        <p class="text-sm font-medium text-green-800">
+                            All medicines are sufficiently stocked.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
